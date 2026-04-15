@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Das Edelgas-Experten-Quiz</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #eef2f3; text-align: center; padding: 20px; }
+        .card { background: white; border-radius: 20px; padding: 30px; max-width: 600px; margin: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; margin-bottom: 10px; }
+        .option-btn { background-color: #3498db; color: white; border: none; padding: 15px 20px; margin: 10px; border-radius: 12px; cursor: pointer; font-size: 16px; width: 85%; transition: 0.2s; }
+        .option-btn:hover { background-color: #2980b9; transform: translateY(-2px); }
+        #result { font-weight: bold; margin-top: 20px; font-size: 1.3em; min-height: 1.5em; }
+        .progress { color: #bdc3c7; margin-bottom: 20px; font-weight: bold; }
+        #final-screen { display: none; }
+        .cup { font-size: 100px; margin-bottom: 10px; }
+        .congrats-text { font-size: 1.5em; color: #27ae60; font-weight: bold; margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>🎈 Edelgas-Experten 🎈</h1>
+        
+        <div id="game-area">
+            <div class="progress">Frage <span id="current-num">1</span> von 6</div>
+            <p id="question" style="font-size: 1.3em; color: #34495e; font-weight: 500;">Lade...</p>
+            <div id="options"></div>
+            <div id="result"></div>
+        </div>
+
+        <div id="final-screen">
+            <div id="icon-area" class="cup"></div>
+            <div id="congrats-area" class="congrats-text"></div>
+            <p id="stats" style="font-size: 1.2em;"></p>
+            <div id="restart-container">
+                <button class="option-btn" onclick="resetGame()" style="background-color: #e67e22;">Nochmal spielen 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playNote(freq, type, duration) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        const questions = [
+            { q: "Welches Edelgas steckt in bunten Leuchtröhren?", a: ["Neon", "Sauerstoff", "Stickstoff"], correct: 0 },
+            { q: "Warum nennt man sie 'Edel'-gase?", a: ["Weil sie kaum mit anderen reagieren", "Weil sie teuer sind", "Weil sie glänzen"], correct: 0 },
+            { q: "Welches Gas lässt Ballons fliegen?", a: ["Helium", "Argon", "Krypton"], correct: 0 },
+            { q: "Wie viele Edelgase kommen natürlich vor?", a: ["3", "10", "6"], correct: 2 },
+            { q: "Welches natürliche Edelgas wurde als letztes entdeckt (im Jahr 1900)?", a: ["Radon", "Neon", "Helium"], correct: 0 },
+            { q: "Wie wurden die meisten Edelgase entdeckt?", a: ["Durch Ausgrabungen", "Durch Untersuchung von Luft", "Durch Zufall im Kochtopf"], correct: 1 }
+        ];
+
+        let currentQ = 0;
+        let mistakes = 0;
+
+        function showQuestion() {
+            document.getElementById("game-area").style.display = "block";
+            document.getElementById("final-screen").style.display = "none";
+            document.getElementById("current-num").innerText = currentQ + 1;
+            
+            const q = questions[currentQ];
+            document.getElementById("question").innerText = q.q;
+            const optDiv = document.getElementById("options");
+            optDiv.innerHTML = "";
+            
+            q.a.forEach((opt, i) => {
+                const btn = document.createElement("button");
+                btn.innerText = opt;
+                btn.className = "option-btn";
+                btn.onclick = () => checkAnswer(i);
+                optDiv.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(i) {
+            const res = document.getElementById("result");
+            if(i === questions[currentQ].correct) {
+                playNote(880, "sine", 0.4);
+                res.innerText = "Korrekt! 🌟";
+                res.style.color = "#27ae60";
+                currentQ++;
+                if(currentQ < questions.length) {
+                    setTimeout(() => { res.innerText = ""; showQuestion(); }, 1000);
+                } else {
+                    showEndScreen();
+                }
+            } else {
+                playNote(220, "triangle", 0.3);
+                res.innerText = "Versuch es nochmal! ✨";
+                res.style.color = "#e74c3c";
+                mistakes++;
+            }
+        }
+
+        function showEndScreen() {
+            document.getElementById("game-area").style.display = "none";
+            document.getElementById("final-screen").style.display = "block";
+            const icon = document.getElementById("icon-area");
+            const congrats = document.getElementById("congrats-area");
+            const stats = document.getElementById("stats");
+            const restartBtn = document.getElementById("restart-container");
+
+            if(mistakes === 0) {
+                // Sieg-Fanfare
+                playNote(523, "sine", 0.2); 
+                setTimeout(() => playNote(659, "sine", 0.2), 150); 
+                setTimeout(() => playNote(783, "sine", 0.5), 300);
+                
+                icon.innerText = "🏆";
+                congrats.innerText = "Herzliche Gratulation!";
+                stats.innerText = "Du hast das Edelgas-Diplom fehlerfrei bestanden!";
+                restartBtn.style.display = "none"; // Button verstecken
+            } else {
+                icon.innerText = "🥈";
+                congrats.innerText = "Gut gemacht!";
+                stats.innerText = `Du hast alle Fragen beantwortet, aber du hattest ${mistakes} Fehlversuche. Trainiere weiter für den Gold-Pokal!`;
+                restartBtn.style.display = "block"; // Button zeigen
+            }
+        }
+
+        function resetGame() {
+            currentQ = 0;
+            mistakes = 0;
+            document.getElementById("result").innerText = "";
+            showQuestion();
+        }
+
+        showQuestion();
+    </script>
+</body>
+</html>
